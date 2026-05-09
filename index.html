@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Dashboard Metálicos Industriales | Acero & Metal Solutions</title>
+    <!-- Chart.js CDN para gráficos interactivos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome 6 (íconos) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: #f0f2f5;
+            padding: 24px 20px;
+        }
+
+        /* Contenedor principal */
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Encabezado */
+        .header {
+            margin-bottom: 28px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 15px;
+        }
+        .title-section h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            color: #1e293b;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .title-section h1 i {
+            color: #d97706;
+            font-size: 2rem;
+        }
+        .title-section p {
+            color: #475569;
+            margin-top: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        .company-badge {
+            background: white;
+            padding: 8px 20px;
+            border-radius: 40px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+            font-weight: 600;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+        }
+        .company-badge i {
+            color: #f59e0b;
+            margin-right: 8px;
+        }
+
+        /* Grid de tarjetas KPI */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+        .kpi-card {
+            background: white;
+            border-radius: 28px;
+            padding: 20px 18px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.02), 0 2px 6px rgba(0,0,0,0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s;
+            border: 1px solid #eef2f6;
+        }
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 25px -12px rgba(0,0,0,0.1);
+        }
+        .kpi-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            color: #5b677b;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .kpi-value {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
+            margin-bottom: 8px;
+        }
+        .kpi-sub {
+            font-size: 0.75rem;
+            color: #3b82f6;
+            font-weight: 500;
+        }
+        .trend-up { color: #10b981; }
+        .trend-icon { font-size: 0.8rem; margin-left: 4px; }
+
+        /* Contenedor de gráficos + tabla (2 columnas) */
+        .insight-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        .chart-card {
+            flex: 2;
+            min-width: 260px;
+            background: white;
+            border-radius: 28px;
+            padding: 20px 20px 18px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            border: 1px solid #eef2f6;
+        }
+        .forecast-card {
+            flex: 1.2;
+            min-width: 240px;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 28px;
+            padding: 20px;
+            color: white;
+            box-shadow: 0 12px 24px -12px rgba(0,0,0,0.3);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            font-weight: 600;
+            color: #334155;
+            border-bottom: 1px solid #eef2f6;
+            padding-bottom: 12px;
+        }
+        .chart-card .card-header h3 {
+            font-size: 1.2rem;
+            color: #1e293b;
+        }
+        canvas {
+            max-height: 280px;
+            width: 100%;
+        }
+
+        /* Tabla estilo moderna */
+        .data-table-section {
+            background: white;
+            border-radius: 28px;
+            padding: 0px 0px 8px 0px;
+            border: 1px solid #eef2f6;
+            overflow-x: auto;
+        }
+        .data-table-section .card-header {
+            padding: 20px 24px 0px 24px;
+            border-bottom: none;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        th {
+            text-align: left;
+            padding: 16px 20px;
+            background-color: #f8fafc;
+            color: #1e293b;
+            font-weight: 600;
+        }
+        td {
+            padding: 14px 20px;
+            border-top: 1px solid #eef2f6;
+            color: #2d3a4b;
+            font-weight: 500;
+        }
+        tr:hover td {
+            background-color: #fefce8;
+        }
+        .badge-mes {
+            background: #e2e8f0;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            display: inline-block;
+        }
+        .valor-positive {
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .forecast-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: 20px 0 8px;
+            letter-spacing: -1px;
+        }
+        .forecast-label {
+            font-size: 0.8rem;
+            opacity: 0.8;
+            margin-bottom: 12px;
+        }
+        .forecast-note {
+            font-size: 0.7rem;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            margin-top: 20px;
+            padding-top: 12px;
+            opacity: 0.7;
+        }
+        .small-icon {
+            margin-right: 6px;
+        }
+        footer {
+            text-align: center;
+            margin-top: 35px;
+            font-size: 0.7rem;
+            color: #6c757d;
+        }
+        @media (max-width: 720px) {
+            body { padding: 16px; }
+            .kpi-value { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="header">
+        <div class="title-section">
+            <h1><i class="fas fa-industry"></i> Acero & Metal Solutions</h1>
+            <p><i class="fas fa-chart-line"></i> Dashboard de Rendimiento | Materiales Metálicos Industriales</p>
+        </div>
+        <div class="company-badge">
+            <i class="fas fa-calendar-alt"></i> Período: Ene - Abr 2025
+        </div>
+    </div>
+
+    <!-- KPI Dinámicos -->
+    <div class="kpi-grid" id="kpiContainer">
+        <div class="kpi-card"><div class="kpi-title"><i class="fas fa-chart-simple"></i> Ventas Totales</div><div class="kpi-value" id="totalSales">-</div><div class="kpi-sub">últimos 4 meses</div></div>
+        <div class="kpi-card"><div class="kpi-title"><i class="fas fa-coins"></i> Costo Total</div><div class="kpi-value" id="totalCost">-</div><div class="kpi-sub">materia prima + producción</div></div>
+        <div class="kpi-card"><div class="kpi-title"><i class="fas fa-chart-line"></i> Margen Bruto</div><div class="kpi-value" id="grossMargin">-</div><div class="kpi-sub">Utilidad bruta</div></div>
+        <div class="kpi-card"><div class="kpi-title"><i class="fas fa-percent"></i> % Margen Promedio</div><div class="kpi-value" id="avgMarginPct">-</div><div class="kpi-sub">sobre ventas</div></div>
+    </div>
+
+    <!-- Gráficos + pronóstico -->
+    <div class="insight-row">
+        <div class="chart-card">
+            <div class="card-header">
+                <h3><i class="fas fa-chart-column"></i> Ventas vs Costos (Miles de €)</h3>
+                <i class="fas fa-chart-line" style="color:#94a3b8;"></i>
+            </div>
+            <canvas id="salesCostChart" width="400" height="240" style="max-height: 260px; width:100%"></canvas>
+        </div>
+        <div class="forecast-card">
+            <i class="fas fa-chart-line" style="font-size: 1.8rem; opacity:0.9;"></i>
+            <h3 style="margin-top: 12px; font-weight: 600;">Pronóstico de Ventas</h3>
+            <div class="forecast-label">Próximo mes (Mayo 2025)</div>
+            <div class="forecast-value" id="forecastNextMonth">-- €</div>
+            <div style="font-size: 0.9rem;"><i class="fas fa-chart-simple"></i> Basado en tendencia lineal</div>
+            <div class="forecast-note">
+                <i class="fas fa-chart-simple small-icon"></i> Estimación inteligente a partir de ventas reales Ene-Abr.
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla detallada mensual -->
+    <div class="data-table-section">
+        <div class="card-header">
+            <h3><i class="fas fa-table-list"></i> Desglose Mensual Detallado</h3>
+            <span style="font-size:0.75rem; background:#f1f5f9; padding:4px 12px; border-radius:20px;">4 meses de análisis</span>
+        </div>
+        <div style="overflow-x: auto;">
+            <table id="monthlyTable">
+                <thead>
+                    <tr><th>Mes</th><th>Ventas Totales (€)</th><th>Costo Total (€)</th><th>Margen Bruto (€)</th><th>% Margen</th></tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <footer>
+        <i class="fas fa-chart-line"></i> Datos reales de la empresa ficticia "Acero & Metal Solutions" · Materiales industriales: acero, aluminio, cobre · % Margen pronóstico calculado con regresión simple.
+    </footer>
+</div>
+
+<script>
+    // ================= DATOS DE LOS CUATRO MESES =================
+    const meses = ["Enero", "Febrero", "Marzo", "Abril"];
+    const ventas = [ 285000, 312000, 298500, 341200 ];
+    const costos = [ 189000, 208000, 199800, 225000 ];
+    
+    function calcularMargenBruto(venta, costo) { return venta - costo; }
+    function calcularPorcentajeMargen(venta, costo) { if(venta === 0) return 0; return ((venta - costo) / venta) * 100; }
+    
+    const margenes = ventas.map((v, idx) => calcularMargenBruto(v, costos[idx]));
+    const pctMargenes = ventas.map((v, idx) => calcularPorcentajeMargen(v, costos[idx]));
+    
+    const totalVentas = ventas.reduce((a,b) => a+b, 0);
+    const totalCostos = costos.reduce((a,b) => a+b, 0);
+    const totalMargenBruto = totalVentas - totalCostos;
+    const promedioPctMargen = pctMargenes.reduce((a,b) => a+b, 0) / pctMargenes.length;
+    
+    // Asignar valores KPI
+    document.getElementById("totalSales").innerHTML = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(totalVentas);
+    document.getElementById("totalCost").innerHTML = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(totalCostos);
+    document.getElementById("grossMargin").innerHTML = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(totalMargenBruto);
+    document.getElementById("avgMarginPct").innerHTML = promedioPctMargen.toFixed(1) + "%";
+    
+    // Llenar tabla HTML
+    const tableBody = document.getElementById("tableBody");
+    for(let i = 0; i < meses.length; i++) {
+        const row = tableBody.insertRow();
+        const mesCell = row.insertCell(0);
+        mesCell.innerHTML = `<span class="badge-mes"><i class="far fa-calendar-alt"></i> ${meses[i]}</span>`;
+        const ventaCell = row.insertCell(1);
+        ventaCell.className = "valor-positive";
+        ventaCell.innerHTML = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(ventas[i]);
+        const costoCell = row.insertCell(2);
+        costoCell.innerHTML = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(costos[i]);
+        const margenCell = row.insertCell(3);
+        margenCell.innerHTML = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(margenes[i]);
+        const pctCell = row.insertCell(4);
+        pctCell.innerHTML = `<strong style="color:${pctMargenes[i] > 28 ? '#10b981' : '#f97316'}">${pctMargenes[i].toFixed(1)}%</strong>`;
+    }
+    
+    // ========== GRÁFICO INTERACTIVO ==========
+    const ctx = document.getElementById('salesCostChart').getContext('2d');
+    let salesCostChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: meses,
+            datasets: [
+                { label: 'Ventas (€)', data: ventas, backgroundColor: '#f59e0b', borderRadius: 12, barPercentage: 0.65, categoryPercentage: 0.8 },
+                { label: 'Costo Total (€)', data: costos, backgroundColor: '#475569', borderRadius: 12, barPercentage: 0.65, categoryPercentage: 0.8 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.dataset.label || '';
+                            let val = context.raw;
+                            return `${label}: ${new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(val)}`;
+                        }
+                    }
+                },
+                legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 12 } }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#e9eef3' }, title: { display: true, text: 'Euros (€)', color: '#334155' }, ticks: { callback: (val) => '€' + val.toLocaleString('es-ES') } },
+                x: { grid: { display: false }, title: { display: true, text: 'Mes', color: '#334155' } }
+            }
+        }
+    });
+    
+    // ========== PRONÓSTICO DE VENTAS (REGRESIÓN LINEAL) ==========
+    function linearRegressionForecast(xValues, yValues, nextX) {
+        const n = xValues.length;
+        let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+        for (let i = 0; i < n; i++) {
+            sumX += xValues[i];
+            sumY += yValues[i];
+            sumXY += xValues[i] * yValues[i];
+            sumX2 += xValues[i] * xValues[i];
+        }
+        const denominator = (n * sumX2 - sumX * sumX);
+        if (denominator === 0) return yValues[yValues.length-1];
+        const slope = (n * sumXY - sumX * sumY) / denominator;
+        const intercept = (sumY - slope * sumX) / n;
+        return slope * nextX + intercept;
+    }
+    
+    const indices = [0, 1, 2, 3];
+    const nextMonthIndex = 4;
+    let forecastVentas = linearRegressionForecast(indices, ventas, nextMonthIndex);
+    forecastVentas = Math.max(0, Math.round(forecastVentas));
+    document.getElementById("forecastNextMonth").innerHTML = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(forecastVentas);
+    
+    // Mostrar tendencia comparativa
+    const lastMonthSales = ventas[ventas.length-1];
+    const diff = forecastVentas - lastMonthSales;
+    const diffPercent = (diff / lastMonthSales) * 100;
+    const forecastCardDiv = document.querySelector(".forecast-card");
+    if (forecastCardDiv && !document.getElementById("trendExtra")) {
+        const trendSpan = document.createElement("div");
+        trendSpan.id = "trendExtra";
+        trendSpan.style.marginTop = "10px";
+        trendSpan.style.fontSize = "0.8rem";
+        trendSpan.style.display = "flex";
+        trendSpan.style.alignItems = "center";
+        trendSpan.style.gap = "6px";
+        if (diff >= 0) {
+            trendSpan.innerHTML = `<i class="fas fa-arrow-up trend-up"></i> <span style="color:#a7f3d0;">${diffPercent.toFixed(1)}% vs mes anterior</span>`;
+        } else {
+            trendSpan.innerHTML = `<i class="fas fa-arrow-down" style="color:#f87171;"></i> <span style="color:#fecaca;">${diffPercent.toFixed(1)}% vs mes anterior</span>`;
+        }
+        forecastCardDiv.appendChild(trendSpan);
+    }
+    
+    // ========== INTERACTIVIDAD: TOAST EN TABLA Y GRÁFICO ==========
+    function showFloatingMessage(msg) {
+        let existingToast = document.querySelector(".custom-toast-msg");
+        if(existingToast) existingToast.remove();
+        const toast = document.createElement("div");
+        toast.className = "custom-toast-msg";
+        toast.innerText = msg;
+        toast.style.position = "fixed";
+        toast.style.bottom = "24px";
+        toast.style.left = "50%";
+        toast.style.transform = "translateX(-50%)";
+        toast.style.backgroundColor = "#1e293b";
+        toast.style.color = "#f1f5f9";
+        toast.style.padding = "10px 20px";
+        toast.style.borderRadius = "40px";
+        toast.style.fontSize = "0.85rem";
+        toast.style.fontWeight = "500";
+        toast.style.zIndex = "9999";
+        toast.style.boxShadow = "0 8px 18px rgba(0,0,0,0.2)";
+        toast.style.backdropFilter = "blur(4px)";
+        toast.style.border = "1px solid #f59e0b";
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = "0";
+            setTimeout(() => toast.remove(), 400);
+        }, 2200);
+    }
+    
+    // Click en filas de tabla
+    const rows = document.querySelectorAll("#monthlyTable tbody tr");
+    rows.forEach((row, idx) => {
+        row.style.cursor = "pointer";
+        row.addEventListener("click", () => {
+            showFloatingMessage(`📊 ${meses[idx]}: Margen bruto de ${pctMargenes[idx].toFixed(1)}% | Ventas: ${new Intl.NumberFormat('es-ES').format(ventas[idx])} €`);
+        });
+    });
+    
+    // Click en gráfico
+    const canvasChart = document.getElementById('salesCostChart');
+    canvasChart.addEventListener('click', (event) => {
+        const activePoints = salesCostChart.getElementsAtEvent(event);
+        if (activePoints.length > 0) {
+            const datasetIndex = activePoints[0].datasetIndex;
+            const dataIndex = activePoints[0].dataIndex;
+            const mes = meses[dataIndex];
+            if (datasetIndex === 0) {
+                showFloatingMessage(`${mes} → Ventas: ${new Intl.NumberFormat('es-ES').format(ventas[dataIndex])} € | Margen: ${pctMargenes[dataIndex].toFixed(1)}%`);
+            } else if(datasetIndex === 1) {
+                showFloatingMessage(`${mes} → Costos: ${new Intl.NumberFormat('es-ES').format(costos[dataIndex])} € | Margen Bruto: ${new Intl.NumberFormat('es-ES', {style:'currency', currency:'EUR'}).format(margenes[dataIndex])}`);
+            }
+        }
+    });
+    
+    // Tooltips en KPI
+    const tooltipElements = document.querySelectorAll(".kpi-card");
+    tooltipElements.forEach((card, i) => {
+        let info = "";
+        if(i===0) info = "Suma de ventas netas (Ene-Abr). Materiales: acero laminado, perfiles, bobinas.";
+        if(i===1) info = "Costos de producción + materia prima + logística interna.";
+        if(i===2) info = "Ventas totales - costos totales. Mide rentabilidad bruta.";
+        if(i===3) info = "Promedio de % margen mensual. Salud operativa.";
+        card.setAttribute("title", info);
+        card.style.cursor = "help";
+    });
+    
+    const forecastNote = document.querySelector(".forecast-note");
+    if(forecastNote) {
+        const extraSpan = document.createElement("div");
+        extraSpan.style.marginTop = "8px";
+        extraSpan.style.fontSize = "0.7rem";
+        extraSpan.innerHTML = `<i class="fas fa-calculator"></i> Estimación: ${new Intl.NumberFormat('es-ES').format(Math.round(forecastVentas))} € (tendencia)`;
+        forecastNote.appendChild(extraSpan);
+    }
+</script>
+</body>
+</html>
